@@ -600,11 +600,11 @@
     let favorites = JSON.parse(localStorage.getItem("sundex_favs") || '["COCOROSHIBA","BNB","BTC"]');
 
     const screenerCoins = [
-      { symbol: "COCOROSHIBA", name: "CocoroShiba", price: "$0.00000286", h1: 0.42, h4: 1.85, h24: 2.84, rsi: 58.2, vol: "$12.4K", funding: 0.0000, oi: "BSC", ls: 2.40, liqs: "$0", isSpot: true },
-      { symbol: "BTC", name: "Bitcoin", price: "$49,496", h1: -0.01, h4: 0.33, h24: -2.93, rsi: 49.7, vol: "$930.2M", funding: -0.0010, oi: "$10.8B", ls: 1.94, liqs: "$95.8M" },
-      { symbol: "ETH", name: "Ethereum", price: "$1,615", h1: -0.04, h4: 1.07, h24: -1.47, rsi: 56.2, vol: "$357.9M", funding: -0.0006, oi: "$6.9B", ls: 1.54, liqs: "$34.4M" },
-      { symbol: "BNB", name: "BNB", price: "$463.60", h1: -0.13, h4: 0.26, h24: -2.17, rsi: 46.1, vol: "$45.2M", funding: 0.0008, oi: "$347.0M", ls: 2.55, liqs: "$398.4K" },
-      { symbol: "SOL", name: "Solana", price: "$60.79", h1: -0.02, h4: 1.08, h24: -0.93, rsi: 56.0, vol: "$174.1M", funding: 0.0048, oi: "$1.1B", ls: 3.47, liqs: "$11.1M" }
+      { symbol: "COCOROSHIBA", name: "CocoroShiba", icon: "logo.jpeg", price: "$0.00000286", h1: 0.42, h4: 1.85, h24: 2.84, rsi: 58.2, vol: "$12.4K", funding: 0.0000, oi: "BSC", ls: 2.40, liqs: "$0", isSpot: true },
+      { symbol: "BTC", name: "Bitcoin", icon: "https://assets.coingecko.com/coins/images/1/small/bitcoin.png", price: "$49,496", h1: -0.01, h4: 0.33, h24: -2.93, rsi: 49.7, vol: "$930.2M", funding: -0.0010, oi: "$10.8B", ls: 1.94, liqs: "$95.8M" },
+      { symbol: "ETH", name: "Ethereum", icon: "https://assets.coingecko.com/coins/images/279/small/ethereum.png", price: "$1,615", h1: -0.04, h4: 1.07, h24: -1.47, rsi: 56.2, vol: "$357.9M", funding: -0.0006, oi: "$6.9B", ls: 1.54, liqs: "$34.4M" },
+      { symbol: "BNB", name: "BNB", icon: "https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png", price: "$463.60", h1: -0.13, h4: 0.26, h24: -2.17, rsi: 46.1, vol: "$45.2M", funding: 0.0008, oi: "$347.0M", ls: 2.55, liqs: "$398.4K" },
+      { symbol: "SOL", name: "Solana", icon: "https://assets.coingecko.com/coins/images/4128/small/solana.png", price: "$60.79", h1: -0.02, h4: 1.08, h24: -0.93, rsi: 56.0, vol: "$174.1M", funding: 0.0048, oi: "$1.1B", ls: 3.47, liqs: "$11.1M" }
     ];
 
     const sampleAsks = [
@@ -704,7 +704,29 @@
     function renderScreener() {
       const tb = document.getElementById("screener-body"); if (!tb) return;
       const q = (document.getElementById("screener-search")?.value || "").toLowerCase();
-      tb.innerHTML = screenerCoins.filter(c => (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) && (screenerMode !== "fav" || favorites.includes(c.symbol)) && (screenerMode !== "perps" || !c.isSpot)).map(c => `<tr class="hover:bg-zinc-900/80"><td class="py-2.5 px-3 font-bold ${c.symbol === 'COCOROSHIBA' ? 'text-amber-400' : 'text-white'}"><button onclick="toggleFav('${c.symbol}')" class="mr-2 ${favorites.includes(c.symbol) ? 'text-amber-400' : 'text-zinc-600'}">★</button>${c.symbol}</td><td class="py-2.5 px-3 text-right">${c.price}</td><td class="py-2.5 px-3 text-right">${pctHtml(c.h1)}</td><td class="py-2.5 px-3 text-right">${pctHtml(c.h4)}</td><td class="py-2.5 px-3 text-right">${pctHtml(c.h24)}</td><td class="py-2.5 px-3 text-right">${c.rsi.toFixed(1)}</td><td class="py-2.5 px-3 text-right">${c.vol}</td><td class="py-2.5 px-3 text-right text-amber-300">${c.funding.toFixed(4)}%</td><td class="py-2.5 px-3 text-right">${c.oi}</td><td class="py-2.5 px-3 text-right">${c.ls.toFixed(2)}</td><td class="py-2.5 px-3 text-right">${c.liqs}</td></tr>`).join("");
+      tb.innerHTML = screenerCoins
+        .filter(c => (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) && (screenerMode !== "fav" || favorites.includes(c.symbol)) && (screenerMode !== "perps" || !c.isSpot))
+        .map(c => `
+          <tr class="hover:bg-zinc-900/80 transition">
+            <td class="py-2.5 px-3 font-bold ${c.symbol === 'COCOROSHIBA' ? 'text-amber-400' : 'text-white'}">
+              <div class="flex items-center gap-2">
+                <button onclick="toggleFav('${c.symbol}')" class="${favorites.includes(c.symbol) ? 'text-amber-400' : 'text-zinc-600'} hover:text-amber-300">★</button>
+                <img src="${c.icon}" alt="${c.symbol}" class="w-5 h-5 rounded-full object-cover bg-zinc-800 shrink-0" onerror="this.style.display='none'" />
+                <span>${c.symbol}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-right">${c.price}</td>
+            <td class="py-2.5 px-3 text-right">${pctHtml(c.h1)}</td>
+            <td class="py-2.5 px-3 text-right">${pctHtml(c.h4)}</td>
+            <td class="py-2.5 px-3 text-right">${pctHtml(c.h24)}</td>
+            <td class="py-2.5 px-3 text-right">${c.rsi.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-right">${c.vol}</td>
+            <td class="py-2.5 px-3 text-right text-amber-300">${c.funding.toFixed(4)}%</td>
+            <td class="py-2.5 px-3 text-right">${c.oi}</td>
+            <td class="py-2.5 px-3 text-right">${c.ls.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right">${c.liqs}</td>
+          </tr>
+        `).join("");
     }
     function exportCSV() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["SYMBOL,PRICE\n" + screenerCoins.map(c => `${c.symbol},${c.price}`).join("\n")], { type: "text/csv" })); a.download = "cocoroshiba_sundex_screener.csv"; a.click(); }
 
