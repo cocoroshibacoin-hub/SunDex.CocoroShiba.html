@@ -561,26 +561,40 @@
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-3">
           <img src="logo.jpeg" alt="Logo" class="w-9 h-9 rounded-full object-cover border border-amber-400" onerror="this.style.display='none'" />
-          <div><h3 class="font-bold text-white text-base">CocoroShiba.SunDex PRO</h3><p id="modal-plan" class="text-xs text-amber-400 font-mono">Plan</p></div>
+          <div>
+            <h3 class="font-bold text-white text-base">CocoroShiba.SunDex PRO</h3>
+            <p id="modal-plan" class="text-xs text-amber-400 font-mono">Plan</p>
+          </div>
         </div>
         <button onclick="closeCheckout()" class="text-zinc-400 hover:text-white text-lg">✕</button>
       </div>
       <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-4 space-y-3 text-xs">
-        <div class="flex justify-between font-mono"><span class="text-zinc-400">Total Amount:</span><span id="modal-price" class="text-amber-400 font-bold text-sm">$0.00</span></div>
+        <div class="flex justify-between font-mono">
+          <span class="text-zinc-400">Total Amount:</span>
+          <span id="modal-price" class="text-amber-400 font-bold text-sm">$0.00</span>
+        </div>
         <div>
-          <span class="text-zinc-400 block mb-1">$COCOROSHIBA Contract (BSC):</span>
-          <div class="flex items-center gap-2 bg-zinc-900 p-2 rounded border border-zinc-800">
-            <span class="font-mono text-[10px] text-zinc-200 truncate">0xe13528fcccc3306d3accfef436236fe780ab4444</span>
-            <button onclick="copyCA()" class="px-2 py-1 rounded bg-amber-500 text-black font-bold text-[10px] shrink-0">Copy</button>
+          <span class="text-zinc-400 block mb-1">Send Payment (USDT / BNB / $COCOROSHIBA on BSC):</span>
+          <div class="flex items-center gap-2 bg-zinc-900 p-2 rounded border border-amber-500/40">
+            <span class="font-mono text-[10px] text-amber-300 truncate">0xca554902898811efec64b4dddd5e7628d483a14b</span>
+            <button onclick="copyPayWallet()" id="copy-pay-btn" class="px-2 py-1 rounded bg-amber-500 text-black font-bold text-[10px] shrink-0">Copy</button>
           </div>
         </div>
+        <div class="pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-400 leading-relaxed">
+          Network: <strong class="text-emerald-400">BNB Smart Chain (BEP20)</strong><br />
+          After sending, click below to send your <strong class="text-white">TxHash</strong> for PRO activation.
+        </div>
       </div>
-      <button onclick="closeCheckout()" class="mt-4 w-full py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold transition">Close</button>
+      <a href="https://t.me/RealCocoroShiba" target="_blank" class="mt-4 block w-full py-2.5 text-center rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-sm hover:brightness-110 transition">
+        Send TxHash on Telegram ↗
+      </a>
+      <button onclick="closeCheckout()" class="mt-2 w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold transition">Close</button>
     </div>
   </div>
 
   <script>
     const COCORO_CA = "0xe13528fcccc3306d3accfef436236fe780ab4444";
+    const PAY_WALLET = "0xca554902898811efec64b4dddd5e7628d483a14b";
     let screenerMode = "all", activeProCoin = "COCOROSHIBA", activeObCoin = "BTC", activeLiqCoin = "BTC";
     let wsChainFilter = "ALL", wsFeedFilter = "ALL", hlFilter = "ALL", fundFilter = "ALL";
     let favorites = JSON.parse(localStorage.getItem("sundex_favs") || '["COCOROSHIBA","BNB","BTC"]');
@@ -720,6 +734,7 @@
     setInterval(() => { document.getElementById("live-clock").textContent = new Date().toTimeString().split(" ")[0]; }, 1000);
     function toggleSidebar() { document.getElementById("sidebar").classList.toggle("-translate-x-full"); document.getElementById("sidebar-overlay").classList.toggle("hidden"); }
     function copyCA() { navigator.clipboard.writeText(COCORO_CA).then(() => { const b = document.getElementById("copy-badge"); if (b) { b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy", 2000); } }); }
+    function copyPayWallet() { navigator.clipboard.writeText(PAY_WALLET).then(() => { const b = document.getElementById("copy-pay-btn"); if (b) { b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy", 2000); } }); }
     function openCheckout(p, pr) { document.getElementById("modal-plan").textContent = p; document.getElementById("modal-price").textContent = pr; const m = document.getElementById("checkout-modal"); m.classList.remove("hidden"); m.classList.add("flex"); }
     function closeCheckout() { const m = document.getElementById("checkout-modal"); m.classList.add("hidden"); m.classList.remove("flex"); }
 
