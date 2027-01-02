@@ -1,805 +1,300 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CocoroShiba.SunDex — Onchain Market Spy</title>
-  <link rel="icon" type="image/jpeg" href="logo.jpeg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    if (typeof tailwind !== 'undefined') {
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'sans-serif'],
-              mono: ['JetBrains Mono', 'monospace'],
-            },
-            colors: {
-              bg: '#09090b',
-              card: '#121215',
-              cardHover: '#1a1a1f',
-              border: '#27272a',
-              gold: '#f5b82e',
-              goldLight: '#fde047',
-              goldDark: '#b45309',
-            }
-          }
-        }
-      };
-    }
-  </script>
   <style>
-    body { background-color: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; }
-    .gold-gradient { background: linear-gradient(135deg, #f5b82e 0%, #fde047 50%, #d97706 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .gold-glow { box-shadow: 0 0 25px rgba(245, 184, 46, 0.15); }
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: #09090b; }
-    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #f5b82e; }
-    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-    .live-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
-    .nav-active { background-color: rgba(245, 184, 46, 0.15) !important; color: #f5b82e !important; border: 1px solid rgba(245, 184, 46, 0.35) !important; font-weight: 600 !important; }
-    .chip-active { background-color: rgba(245, 184, 46, 0.2) !important; color: #fde047 !important; border-color: rgba(245, 184, 46, 0.6) !important; }
-    .tf-active, .pill-active { background-color: #ffffff !important; color: #09090b !important; font-weight: 700 !important; }
-    .coin-row-active { background-color: rgba(245, 184, 46, 0.14) !important; border-left: 2px solid #f5b82e; }
-    .liq-gradient-bar { background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 28%, #10b981 52%, #eab308 74%, #f97316 88%, #ef4444 100%); }
+    :root {
+      --bg: #0b0b0d;
+      --panel: #131317;
+      --panel-2: #19191f;
+      --border: #2c2618;
+      --gold: #f0b90b;
+      --gold-soft: rgba(240, 185, 11, 0.14);
+      --text: #f5f5f7;
+      --muted: #9b9ca6;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 240px;
+      background: #0f0f13;
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img {
+      width: 40px; height: 40px; border-radius: 50%;
+      object-fit: cover; border: 1.5px solid var(--gold);
+    }
+    .brand-title { font-weight: 700; font-size: 15px; }
+    .brand-title span { color: var(--gold); }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .nav-group-title {
+      font-size: 10px; letter-spacing: 0.08em; color: var(--muted);
+      margin: 8px 8px 6px; text-transform: uppercase;
+    }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-radius: 8px; color: var(--text);
+      text-decoration: none; font-size: 13px; cursor: pointer;
+      border: 1px solid transparent; background: transparent; width: 100%;
+    }
+    .nav-item.active, .nav-item:hover {
+      background: var(--gold-soft); border-color: rgba(240, 185, 11, 0.35);
+    }
+    .badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: 600;
+    }
+    .badge-preview { background: rgba(240, 185, 11, 0.16); color: var(--gold); }
+    .badge-beta { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+    .main { flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--gold);
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ca-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px;
+    }
+    .btn-gold {
+      background: var(--gold); color: #111; border: none; font-weight: 700;
+      padding: 6px 11px; border-radius: 7px; cursor: pointer; font-size: 12px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .metric { font-size: 28px; font-weight: 800; margin: 6px 0; }
+    .meta-row {
+      display: flex; justify-content: space-between; font-size: 12px;
+      color: var(--muted); margin-top: 12px;
+    }
+    .chart-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; min-height: 240px;
+    }
+    .chart-actions { display: flex; gap: 8px; }
+    .btn-ghost {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 7px; cursor: pointer; font-size: 12px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--gold);
+      border-radius: 12px; padding: 20px; max-width: 480px; width: 100%;
+    }
+    .modal p { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+    .wallet-code {
+      margin-top: 10px; padding: 10px; border-radius: 8px;
+      background: #0b0b0d; border: 1px solid var(--border);
+      font-family: monospace; font-size: 12px; word-break: break-all; color: var(--gold);
+    }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
   </style>
 </head>
-<body class="min-h-screen flex bg-[#09090b] text-zinc-100 overflow-x-hidden">
-
-  <!-- Mobile Overlay -->
-  <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/70 z-30 hidden lg:hidden"></div>
-
-  <!-- Sidebar -->
-  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-60 bg-[#0f0f12] border-r border-zinc-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
-    <div class="p-4 border-b border-zinc-800/80 flex items-center gap-3">
-      <div class="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-amber-600 via-yellow-300 to-amber-500 shrink-0 shadow-lg">
-        <img src="logo.jpeg" alt="CocoroShiba.SunDex" class="w-full h-full rounded-full object-cover bg-black"
-             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-        <div class="hidden w-full h-full rounded-full bg-zinc-900 items-center justify-center text-amber-400 font-bold text-sm">CS</div>
-      </div>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="logo.jpeg" alt="CocoroShiba Logo" />
       <div>
-        <h1 class="font-bold text-sm tracking-tight leading-none"><span class="text-white">CocoroShiba</span><span class="text-amber-400">.SunDex</span></h1>
-        <p class="text-[10px] text-zinc-400 mt-1 tracking-wide">onchain market spy</p>
+        <div class="brand-title">CocoroShiba.<span>SunDex</span></div>
+        <div class="brand-sub">onchain market spy</div>
       </div>
     </div>
 
-    <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
-      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition nav-active">
-        <span>⊞</span> Dashboard
-      </button>
+    <div>
+      <div class="nav-group-title">Market &amp; Charts</div>
+      <button class="nav-item active">Dashboard</button>
+      <button class="nav-item">Screener</button>
+      <button class="nav-item">Pro Chart</button>
+      <button class="nav-item">Orderbook Walls</button>
+      <button class="nav-item">Liquidations</button>
 
-      <div class="pt-4 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Market & Charts</div>
-      <button onclick="switchTab('screener')" id="nav-screener" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span>◎</span> Screener
-      </button>
-      <button onclick="switchTab('prochart')" id="nav-prochart" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span>∿</span> Pro Chart
-      </button>
-      <button onclick="switchTab('orderbook')" id="nav-orderbook" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span>≡</span> Orderbook Walls
-      </button>
-      <button onclick="switchTab('liquidations')" id="nav-liquidations" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span>⚡</span> Liquidations
-      </button>
-
-      <div class="pt-4 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">On-Chain · Smart Money</div>
-      <button onclick="switchTab('walletspy')" id="nav-walletspy" class="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span class="flex items-center gap-3"><span>◈</span> Wallet Spy</span>
-      </button>
-      <button onclick="switchTab('hlwhales')" id="nav-hlwhales" class="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span class="flex items-center gap-3"><span>◔</span> HL Whales</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold">LIVE</span>
-      </button>
-      <button onclick="switchTab('funds')" id="nav-funds" class="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
-        <span class="flex items-center gap-3"><span>▤</span> Funds</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold">NEW</span>
-      </button>
-
-      <div class="pt-4 pb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Official Links</div>
-      <a href="https://cocoroshiba.com" target="_blank" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-800/60 transition"><span>🌐</span> cocoroshiba.com</a>
-      <a href="https://t.me/RealCocoroShiba" target="_blank" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-800/60 transition"><span>✈</span> Telegram</a>
-      <a href="https://x.com/CocoroShibaCoin" target="_blank" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-zinc-400 hover:text-amber-400 hover:bg-zinc-800/60 transition"><span>𝕏</span> @CocoroShibaCoin</a>
-    </nav>
-
-    <div class="p-3 border-t border-zinc-800/80">
-      <button onclick="switchTab('pro')" id="nav-pro" class="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-black font-bold text-sm hover:brightness-110 transition flex items-center justify-center gap-2 shadow-lg">
-        <span>✦</span> Upgrade PRO
-      </button>
+      <div class="nav-group-title">On-Chain · Smart Money</div>
+      <button class="nav-item">Wallet Spy</button>
+      <button class="nav-item">HL Whales <span class="badge badge-preview">PREVIEW</span></button>
+      <button class="nav-item" onclick="openFundsModal()">Funds <span class="badge badge-beta">BETA</span></button>
     </div>
   </aside>
 
-  <!-- Main Content -->
-  <div class="flex-1 flex flex-col min-w-0">
-    <!-- Top Header -->
-    <header class="h-14 border-b border-zinc-800/80 bg-[#0f0f12]/90 backdrop-blur sticky top-0 z-20 px-4 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-400">☰</button>
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
-          <span id="page-title" class="font-bold text-sm tracking-wide uppercase text-white">DASHBOARD</span>
-        </div>
-        <div class="hidden md:flex items-center gap-2 text-[11px] font-mono ml-2">
-          <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">BNB Chain · 0% Tax</span>
-          <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">Four.meme Fair Launch</span>
-        </div>
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <strong>DASHBOARD</strong>
+        <span class="pill">BNB Chain · 0% Tax</span>
+        <span class="pill">Four.meme Fair Launch</span>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button onclick="copyCA()" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-amber-400/60 text-xs font-mono text-zinc-300 transition">
-          <span class="text-amber-400">CA:</span>
-          <span>0xe135...4444</span>
-          <span id="copy-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-amber-400">Copy</span>
-        </button>
-        <div class="hidden xl:flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400">
-          <span>AS</span><span class="text-amber-400 font-bold">LDN</span><span>NY</span>
+      <div class="topbar-right">
+        <div class="ca-box">
+          <span>CA: 0xe135...4444</span>
+          <button class="btn-gold" onclick="copyText('0xe13528fcccc3306d3accfef436236fe780ab4444')">Copy</button>
         </div>
-        <div class="font-mono text-xs text-amber-400 bg-zinc-900 px-2.5 py-1 rounded-lg border border-zinc-800" id="live-clock">00:00:00</div>
+        <span class="pill" id="clock">--:--:--</span>
       </div>
     </header>
 
-    <main class="flex-1 p-3 lg:p-4 max-w-[1650px] w-full mx-auto">
-
-      <!-- VIEW 1: DASHBOARD -->
-      <div id="view-dashboard" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-[#121215] border border-amber-500/35 rounded-xl p-4 gold-glow">
-            <div class="flex items-center justify-between mb-2">
-              <div class="flex items-center gap-2">
-                <img src="logo.jpeg" alt="CS" class="w-6 h-6 rounded-full object-cover border border-amber-400/60" onerror="this.style.display='none'" />
-                <span class="font-bold text-sm text-amber-400">$COCOROSHIBA</span>
-              </div>
-              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">LIVE</span>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span id="live-cocoro-price" class="text-2xl font-bold font-mono text-white">$0.00000000</span>
-              <span id="live-cocoro-change" class="text-xs font-mono text-emerald-400">--%</span>
-            </div>
-            <div class="mt-2 pt-2 border-t border-zinc-800/80 flex justify-between text-[11px] font-mono text-zinc-400">
-              <span>MCap: <span id="live-cocoro-mcap" class="text-zinc-200">--</span></span>
-              <span>Supply: <span class="text-zinc-200">1B</span></span>
-            </div>
-          </div>
-
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4 hover:border-amber-500/40 transition">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-bold text-sm text-white">BNB / USDT</span>
-              <span class="text-[10px] font-mono text-zinc-400">CoinGecko / Binance</span>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span id="live-bnb-price" class="text-2xl font-bold font-mono text-white">$0.00</span>
-              <span id="live-bnb-change" class="text-xs font-mono text-emerald-400">--%</span>
-            </div>
-            <div class="mt-2 pt-2 border-t border-zinc-800/80 flex justify-between text-[11px] font-mono text-zinc-400">
-              <span>Network: <span class="text-amber-400">BSC</span></span>
-              <span>Status: <span class="text-emerald-400">Online</span></span>
-            </div>
-          </div>
-
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4 hover:border-amber-500/40 transition">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-bold text-sm text-zinc-200">TOKENOMICS</span>
-              <span class="text-[10px] font-mono text-amber-400">VERIFIED</span>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-2xl font-bold font-mono text-amber-400">0% TAX</span>
-              <span class="text-xs font-mono text-emerald-400">Fair Launch</span>
-            </div>
-            <div class="mt-2 pt-2 border-t border-zinc-800/80 flex justify-between text-[11px] font-mono text-zinc-400">
-              <span>Curve: <span class="text-zinc-200">80%</span></span>
-              <span>LP Burn: <span class="text-zinc-200">20%</span></span>
-            </div>
-          </div>
-
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4 hover:border-amber-500/40 transition">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-bold text-sm text-zinc-200">COMMUNITY</span>
-              <span class="text-[10px] font-mono text-emerald-400">100% Organic</span>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-2xl font-bold font-mono text-white">NO PAID</span>
-              <span class="text-xs font-mono text-amber-400">Long-Term</span>
-            </div>
-            <div class="mt-2 pt-2 border-t border-zinc-800/80 flex justify-between text-[11px] font-mono text-zinc-400">
-              <span>Target: <span class="text-amber-400">PancakeSwap</span></span>
-              <span>LP: <span class="text-emerald-400">Burned</span></span>
-            </div>
-          </div>
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <strong>$COCOROSHIBA</strong>
+          <span class="badge badge-preview">CURVE</span>
         </div>
-
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <div class="xl:col-span-2 bg-[#121215] border border-zinc-800 rounded-xl p-4 flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <h2 class="font-bold text-sm text-white">MARKET OVERVIEW CHART</h2>
-                <p class="text-xs text-zinc-400 font-mono">$COCOROSHIBA / BNB · Simulated Preview</p>
-              </div>
-              <div class="flex gap-2">
-                <button onclick="switchTab('hlwhales')" class="px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 hover:border-amber-400 transition">◔ HL Whales</button>
-                <button onclick="switchTab('funds')" class="px-3 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500 hover:text-black transition">▤ Funds</button>
-              </div>
-            </div>
-            <div class="relative w-full h-72 bg-[#09090b] rounded-lg border border-zinc-800/80 overflow-hidden"><canvas id="dashChart" class="w-full h-full"></canvas></div>
-          </div>
-
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between mb-3">
-                <h2 class="font-bold text-sm text-amber-400 flex items-center gap-2"><span>🤖</span> AI TRADE ANALYSIS</h2>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">BSC SCAN</span>
-              </div>
-              <div class="p-3 rounded-lg bg-[#09090b] border border-zinc-800 text-xs leading-relaxed text-zinc-300 space-y-2">
-                <p><strong class="text-white">Status:</strong> Monitoring <span class="text-amber-400">$COCOROSHIBA</span> bonding curve progress on Four.meme toward PancakeSwap graduation.</p>
-                <p><strong class="text-white">Security:</strong> 0% buy/sell tax confirmed. No paid promo bots or artificial volume enabled.</p>
-                <p><strong class="text-white">Contract:</strong> <span class="font-mono text-[11px] break-all text-amber-300">0xe13528fcccc3306d3accfef436236fe780ab4444</span></p>
-              </div>
-            </div>
-            <div class="mt-4 space-y-2">
-              <a href="https://four.meme/en/token/0xe13528fcccc3306d3accfef436236fe780ab4444" target="_blank" class="block w-full py-2.5 text-center rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-sm hover:brightness-110 transition">Buy on Four.meme ↗</a>
-              <button onclick="switchTab('screener')" class="block w-full py-2 text-center rounded-lg bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-xs text-zinc-200 transition">Open Derivatives Screener →</button>
-            </div>
-          </div>
+        <div class="metric">$0.00000282 <span style="font-size:13px;" class="green">+0%</span></div>
+        <div class="meta-row">
+          <span>MCap: $2,821.55</span>
+          <span>Supply: 1B</span>
         </div>
       </div>
 
-      <!-- VIEW 2: DERIVATIVES SCREENER -->
-      <div id="view-screener" class="hidden space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4"><div class="text-[11px] font-mono text-zinc-400 uppercase">Open Interest</div><div class="text-2xl font-bold font-mono text-white mt-1">$23.3B</div></div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4"><div class="text-[11px] font-mono text-zinc-400 uppercase">Funding Median</div><div class="text-2xl font-bold font-mono text-emerald-400 mt-1">+0.0027%</div></div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4"><div class="text-[11px] font-mono text-zinc-400 uppercase">Extreme Rates</div><div class="text-2xl font-bold font-mono text-amber-400 mt-1">ZEC +0.0100%</div></div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4"><div class="text-[11px] font-mono text-zinc-400 uppercase">24H Liquidations</div><div class="text-2xl font-bold font-mono text-white mt-1">$171.9M</div></div>
+      <div class="card">
+        <div class="card-head">
+          <strong>BNB / USDT</strong>
+          <span style="font-size:12px; color:var(--muted);" id="bnb-source">CoinGecko</span>
         </div>
-        <div class="bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden">
-          <div class="p-4 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="font-bold text-sm text-white uppercase">DERIVATIVES SCREENER</h2>
-            <div class="flex flex-wrap items-center gap-2">
-              <input id="screener-search" oninput="renderScreener()" type="text" placeholder="Filter: ticker or name" class="bg-[#09090b] border border-zinc-700 focus:border-amber-400 outline-none rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-200 w-44" />
-              <div class="flex bg-[#09090b] border border-zinc-800 rounded-lg p-0.5 text-xs font-medium">
-                <button onclick="setMode('all')" id="mode-all" class="px-2.5 py-1 rounded bg-white text-black font-semibold">All</button>
-                <button onclick="setMode('fav')" id="mode-fav" class="px-2.5 py-1 rounded text-zinc-400 hover:text-white">★ Favs</button>
-                <button onclick="setMode('perps')" id="mode-perps" class="px-2.5 py-1 rounded text-zinc-400 hover:text-white">Perps</button>
-              </div>
-              <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-zinc-700 hover:border-amber-400 text-xs font-mono text-zinc-200">CSV</button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead><tr class="border-b border-zinc-800/80 text-[10px] font-mono text-zinc-400 uppercase bg-[#0f0f12]"><th class="py-2.5 px-3">COIN</th><th class="py-2.5 px-3 text-right">PRICE</th><th class="py-2.5 px-3 text-right">1H</th><th class="py-2.5 px-3 text-right">4H</th><th class="py-2.5 px-3 text-right">24H</th><th class="py-2.5 px-3 text-right">RSI</th><th class="py-2.5 px-3 text-right">24H VOL</th><th class="py-2.5 px-3 text-right">FUNDING</th><th class="py-2.5 px-3 text-right">OI</th><th class="py-2.5 px-3 text-right">L/S</th><th class="py-2.5 px-3 text-right">LIQS</th></tr></thead>
-              <tbody id="screener-body" class="divide-y divide-zinc-800/60 font-mono text-xs"></tbody>
-            </table>
-          </div>
+        <div class="metric" id="bnb-price">Loading...</div>
+        <div class="meta-row">
+          <span>Network: BSC</span>
+          <span id="bnb-status" class="green">Syncing</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <strong>TOKENOMICS</strong>
+          <span class="badge badge-preview">VERIFIED</span>
+        </div>
+        <div class="metric" style="color:var(--gold);">0% TAX</div>
+        <div class="meta-row">
+          <span>Curve: 80%</span>
+          <span>LP Burn Status: Pending Grad</span>
         </div>
       </div>
 
-      <!-- VIEW 3: PRO CHART -->
-      <div id="view-prochart" class="hidden space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121215] border border-zinc-800 rounded-xl p-2">
-          <div class="flex items-center gap-1 text-xs font-medium">
-            <button class="px-3 py-1.5 rounded-lg bg-white text-black font-bold">Metrics</button>
-            <button onclick="switchTab('orderbook')" class="px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-white">Limit Walls</button>
-            <button onclick="switchTab('liquidations')" class="px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-white">Leverage Map</button>
-          </div>
-          <div class="flex items-center gap-1 text-xs font-mono bg-[#09090b] p-1 rounded-lg border border-zinc-800">
-            <button onclick="setProTF('15m')" id="tf-15m" class="px-2 py-1 rounded text-zinc-400 hover:text-white">15m</button>
-            <button onclick="setProTF('1h')" id="tf-1h" class="px-2 py-1 rounded tf-active">1h</button>
-            <button onclick="setProTF('4h')" id="tf-4h" class="px-2 py-1 rounded text-zinc-400 hover:text-white">4h</button>
-            <button onclick="setProTF('1d')" id="tf-1d" class="px-2 py-1 rounded text-zinc-400 hover:text-white">1d</button>
-          </div>
+      <div class="card">
+        <div class="card-head">
+          <strong>COMMUNITY</strong>
+          <span style="font-size:12px; color:var(--green);">100% Organic</span>
         </div>
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-          <div class="xl:col-span-2 bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden flex flex-col max-h-[600px]">
-            <div class="px-3 py-2 border-b border-zinc-800 text-[10px] font-mono text-zinc-400 uppercase bg-[#0f0f12]">COINS</div>
-            <div id="pro-watchlist" class="divide-y divide-zinc-800/50 overflow-y-auto flex-1 font-mono text-xs"></div>
-          </div>
-          <div class="xl:col-span-10 bg-[#0b0b0e] border border-zinc-800 rounded-xl p-3">
-            <div class="flex items-center gap-3 text-xs font-mono pb-2 border-b border-zinc-800/60 mb-2"><span id="pc-pair" class="font-bold text-white text-sm">BTC / USDT</span><span id="pc-tf" class="text-zinc-400">1h</span></div>
-            <div class="relative w-full h-[460px] bg-[#09090b] rounded-lg border border-zinc-800/70 overflow-hidden"><canvas id="proMainCanvas" class="w-full h-full"></canvas></div>
-          </div>
+        <div class="metric">NO PAID</div>
+        <div class="meta-row">
+          <span>Target: PancakeSwap</span>
+          <span>LP: Target Burned on Grad</span>
         </div>
       </div>
+    </section>
 
-      <!-- VIEW 4: ORDERBOOK WALLS -->
-      <div id="view-orderbook" class="hidden space-y-3">
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-          <div class="xl:col-span-2 bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden flex flex-col max-h-[600px]">
-            <div class="px-3 py-2 border-b border-zinc-800 text-[10px] font-mono text-zinc-400 uppercase bg-[#0f0f12]">COINS</div>
-            <div id="ob-watchlist" class="divide-y divide-zinc-800/50 overflow-y-auto flex-1 font-mono text-xs"></div>
-          </div>
-          <div class="xl:col-span-6 bg-[#0b0b0e] border border-zinc-800 rounded-xl p-3">
-            <div class="text-xs font-mono font-bold text-white mb-2"><span id="ob-pair">BTC / USDT</span> · Limit Walls</div>
-            <div class="relative w-full h-[500px] bg-[#09090b] rounded-lg border border-zinc-800/70 overflow-hidden"><canvas id="obWallsCanvas" class="w-full h-full"></canvas></div>
-          </div>
-          <div class="xl:col-span-4 bg-[#121215] border border-zinc-800 rounded-xl p-3 max-h-[600px] overflow-y-auto">
-            <div class="text-xs font-bold text-white uppercase mb-2">ORDERBOOK WALLS</div>
-            <table class="w-full text-left font-mono text-[11px]">
-              <thead><tr class="text-[10px] text-zinc-500 border-b border-zinc-800"><th class="py-1.5">Price</th><th class="py-1.5 text-right">Size</th><th class="py-1.5 text-right">Dist.</th><th class="py-1.5 pl-2">Exchange</th><th class="py-1.5 text-right">Age</th></tr></thead>
-              <tbody id="ob-walls-table" class="divide-y divide-zinc-800/40"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 5: LIQUIDATIONS -->
-      <div id="view-liquidations" class="hidden space-y-3">
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-          <div class="xl:col-span-2 bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden flex flex-col max-h-[600px]">
-            <div class="px-3 py-2 border-b border-zinc-800 text-[10px] font-mono text-zinc-400 uppercase bg-[#0f0f12]">COINS</div>
-            <div id="liq-watchlist" class="divide-y divide-zinc-800/50 overflow-y-auto flex-1 font-mono text-xs"></div>
-          </div>
-          <div class="xl:col-span-7 bg-[#0b0b0e] border border-zinc-800 rounded-xl p-3">
-            <div class="flex items-center justify-between mb-2 text-xs font-mono"><span id="liq-pair" class="font-bold text-white text-sm">BTC / USDT</span><span class="text-zinc-400">Range: <strong id="liq-range-label" class="text-white">3D</strong></span></div>
-            <div class="relative w-full h-[500px] bg-[#09090b] rounded-lg border border-zinc-800/70 overflow-hidden"><canvas id="liqMapCanvas" class="w-full h-full"></canvas></div>
-          </div>
-          <div class="xl:col-span-3 bg-[#121215] border border-zinc-800 rounded-xl p-3 space-y-3">
-            <div class="text-xs font-bold text-white uppercase">LEVERAGE MAP</div>
-            <div class="grid grid-cols-3 gap-1 bg-[#09090b] p-0.5 rounded-lg border border-zinc-800 text-xs font-mono">
-              <button onclick="setLiqRange('3D')" id="lr-3D" class="py-1 rounded pill-active">3D</button>
-              <button onclick="setLiqRange('7D')" id="lr-7D" class="py-1 rounded text-zinc-400">7D</button>
-              <button onclick="setLiqRange('30D')" id="lr-30D" class="py-1 rounded text-zinc-400">30D</button>
-            </div>
-            <label class="flex items-center gap-2 text-xs text-zinc-300"><input id="chk-right-profile" type="checkbox" checked onchange="drawLiqMapChart()" class="accent-sky-400" /> Right profile</label>
-            <div class="h-1.5 w-full rounded-full liq-gradient-bar"></div>
-            <div class="grid grid-cols-2 gap-2 font-mono">
-              <div class="bg-[#09090b] border border-zinc-800 rounded-lg p-2"><div class="text-[9px] text-zinc-500">LONGS</div><div class="text-base font-bold text-emerald-400">$1.1B</div></div>
-              <div class="bg-[#09090b] border border-zinc-800 rounded-lg p-2"><div class="text-[9px] text-zinc-500">SHORTS</div><div class="text-base font-bold text-rose-400">$909.3M</div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 6: WALLET SPY -->
-      <div id="view-walletspy" class="hidden space-y-4">
-        <div class="bg-[#121215] border border-zinc-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-1 min-w-[260px] items-center gap-2">
-            <input id="ws-track-input" type="text" placeholder="Paste wallet address (0x...) or label to track..." class="flex-1 bg-[#09090b] border border-zinc-700 focus:border-amber-400 outline-none rounded-lg px-3 py-2 text-xs font-mono text-zinc-200" />
-            <button onclick="trackNewWallet()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-xs shrink-0">+ Track</button>
-          </div>
-          <div class="flex items-center gap-1 bg-[#09090b] p-1 rounded-lg border border-zinc-800 text-xs font-mono">
-            <button onclick="setWsChain('ALL')" id="wsc-ALL" class="px-2.5 py-1 rounded pill-active">All</button>
-            <button onclick="setWsChain('BSC')" id="wsc-BSC" class="px-2.5 py-1 rounded text-zinc-400">BSC</button>
-            <button onclick="setWsChain('ETH')" id="wsc-ETH" class="px-2.5 py-1 rounded text-zinc-400">ETH</button>
-            <button onclick="setWsChain('SOL')" id="wsc-SOL" class="px-2.5 py-1 rounded text-zinc-400">SOL</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <div class="xl:col-span-8 bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden">
-            <div class="p-3 border-b border-zinc-800/80 flex items-center justify-between">
-              <h2 class="font-bold text-sm text-white uppercase tracking-wide">Smart Money Leaderboard</h2>
-              <span class="text-[10px] font-mono text-zinc-500">SIMULATED PREVIEW</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse font-mono text-xs">
-                <thead><tr class="border-b border-zinc-800/80 text-[10px] text-zinc-400 uppercase bg-[#0f0f12]"><th class="py-2.5 px-3">Wallet / Label</th><th class="py-2.5 px-3 text-center">Chain</th><th class="py-2.5 px-3 text-right">Win Rate</th><th class="py-2.5 px-3 text-right">30D PnL</th><th class="py-2.5 px-3 text-right">Balance / Top</th><th class="py-2.5 px-3 text-right">Last Active</th></tr></thead>
-                <tbody id="ws-leaderboard-body" class="divide-y divide-zinc-800/50"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="xl:col-span-4 bg-[#121215] border border-zinc-800 rounded-xl p-3 flex flex-col max-h-[500px]">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="font-bold text-sm text-white uppercase flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Live Whale Feed</h2>
-              <div class="flex bg-[#09090b] p-0.5 rounded-lg border border-zinc-800 text-[10px] font-mono">
-                <button onclick="setWsFeedFilter('ALL')" id="wsf-ALL" class="px-2 py-0.5 rounded pill-active">All</button>
-                <button onclick="setWsFeedFilter('BUY')" id="wsf-BUY" class="px-2 py-0.5 rounded text-zinc-400">Buys</button>
-                <button onclick="setWsFeedFilter('SELL')" id="wsf-SELL" class="px-2 py-0.5 rounded text-zinc-400">Sells</button>
-              </div>
-            </div>
-            <div id="ws-feed-list" class="space-y-2 overflow-y-auto flex-1 font-mono text-[11px]"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 7: HL WHALES -->
-      <div id="view-hlwhales" class="hidden space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Total Whale Open Interest</div>
-            <div class="text-2xl font-bold font-mono text-white mt-1">$842.6M</div>
-            <div class="text-[11px] font-mono text-emerald-400 mt-1">+4.8% (24h)</div>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Long vs Short Ratio</div>
-            <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">62% / 38%</div>
-            <div class="w-full h-1.5 bg-rose-500/40 rounded-full mt-2 overflow-hidden"><div class="h-full bg-emerald-400" style="width: 62%"></div></div>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Top Whale Unrealized PnL</div>
-            <div class="text-2xl font-bold font-mono text-amber-400 mt-1">+$12.4M</div>
-            <div class="text-[11px] font-mono text-zinc-500 mt-1">0x98a...4f21 · BTC 20× Long</div>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Active Whale Wallets</div>
-            <div class="text-2xl font-bold font-mono text-white mt-1">318</div>
-            <div class="text-[11px] font-mono text-zinc-500 mt-1">Positions > $1,000,000</div>
-          </div>
-        </div>
-
-        <div class="bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden">
-          <div class="p-4 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-sm text-white uppercase tracking-wide">HYPERLIQUID WHALE POSITIONS</h2>
-              <p class="text-[11px] font-mono text-zinc-400 mt-0.5">SIMULATED PREVIEW · OPEN PERP POSITIONS > $1M</p>
-            </div>
-            <div class="flex bg-[#09090b] p-0.5 rounded-lg border border-zinc-800 text-xs font-mono">
-              <button onclick="setHlFilter('ALL')" id="hlf-ALL" class="px-3 py-1 rounded pill-active">All</button>
-              <button onclick="setHlFilter('LONG')" id="hlf-LONG" class="px-3 py-1 rounded text-zinc-400 hover:text-emerald-400">Longs</button>
-              <button onclick="setHlFilter('SHORT')" id="hlf-SHORT" class="px-3 py-1 rounded text-zinc-400 hover:text-rose-400">Shorts</button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse font-mono text-xs">
-              <thead>
-                <tr class="border-b border-zinc-800/80 text-[10px] text-zinc-400 uppercase bg-[#0f0f12]">
-                  <th class="py-2.5 px-3">Whale Wallet</th>
-                  <th class="py-2.5 px-3">Asset</th>
-                  <th class="py-2.5 px-3 text-center">Side / Lev</th>
-                  <th class="py-2.5 px-3 text-right">Size (USD)</th>
-                  <th class="py-2.5 px-3 text-right">Entry Price</th>
-                  <th class="py-2.5 px-3 text-right">Mark Price</th>
-                  <th class="py-2.5 px-3 text-right">Unrealized PnL</th>
-                  <th class="py-2.5 px-3 text-right">Liq. Price</th>
-                </tr>
-              </thead>
-              <tbody id="hl-whales-body" class="divide-y divide-zinc-800/50"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 8: FUNDS -->
-      <div id="view-funds" class="hidden space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Total Institutional AUM</div>
-            <div class="text-2xl font-bold font-mono text-white mt-1">$118.4B</div>
-            <div class="text-[11px] font-mono text-emerald-400 mt-1">ETFs & Crypto VC Funds</div>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">24H Net ETF Flow</div>
-            <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">+$384.2M</div>
-            <div class="text-[11px] font-mono text-zinc-500 mt-1">Inflows: +$460M · Outflows: -$75.8M</div>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Top Held Asset</div>
-            <div class="text-2xl font-bold font-mono text-amber-400 mt-1">BTC (74%)</div>
-            <div class="text-[11px] font-mono text-zinc-500 mt-1">ETH 16% · SOL/BNB 10%</div>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono text-zinc-400 uppercase">Active Funds Tracked</div>
-            <div class="text-2xl font-bold font-mono text-white mt-1">42</div>
-            <div class="text-[11px] font-mono text-zinc-500 mt-1">Spot ETFs · Tier-1 VCs</div>
-          </div>
-        </div>
-
-        <div class="bg-[#121215] border border-zinc-800 rounded-xl overflow-hidden">
-          <div class="p-4 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-sm text-white uppercase tracking-wide">CRYPTO FUNDS & ETF FLOWS</h2>
-              <p class="text-[11px] font-mono text-zinc-400 mt-0.5">SIMULATED PREVIEW · AUM & DAILY NET FLOWS</p>
-            </div>
-            <div class="flex bg-[#09090b] p-0.5 rounded-lg border border-zinc-800 text-xs font-mono">
-              <button onclick="setFundFilter('ALL')" id="ff-ALL" class="px-3 py-1 rounded pill-active">All</button>
-              <button onclick="setFundFilter('ETF')" id="ff-ETF" class="px-3 py-1 rounded text-zinc-400 hover:text-white">ETFs</button>
-              <button onclick="setFundFilter('VC')" id="ff-VC" class="px-3 py-1 rounded text-zinc-400 hover:text-white">VC Funds</button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse font-mono text-xs">
-              <thead>
-                <tr class="border-b border-zinc-800/80 text-[10px] text-zinc-400 uppercase bg-[#0f0f12]">
-                  <th class="py-2.5 px-3">Fund / ETF Name</th>
-                  <th class="py-2.5 px-3 text-center">Type</th>
-                  <th class="py-2.5 px-3 text-right">AUM</th>
-                  <th class="py-2.5 px-3 text-right">24H Net Flow</th>
-                  <th class="py-2.5 px-3 text-right">7D Net Flow</th>
-                  <th class="py-2.5 px-3">Top Holdings</th>
-                  <th class="py-2.5 px-3 text-right">Sentiment</th>
-                </tr>
-              </thead>
-              <tbody id="funds-table-body" class="divide-y divide-zinc-800/50"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 9: UPGRADE PRO -->
-      <div id="view-pro" class="hidden space-y-6">
-        <div class="bg-[#121215] border border-amber-500/35 rounded-2xl p-6 gold-glow">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="flex items-center gap-4">
-              <div class="w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-amber-600 via-yellow-300 to-amber-500 shrink-0">
-                <img src="logo.jpeg" alt="Logo" class="w-full h-full rounded-full object-cover bg-black" onerror="this.style.display='none'" />
-              </div>
-              <div>
-                <h2 class="text-xl lg:text-2xl font-bold text-white">CocoroShiba.SunDex <span class="gold-gradient">PRO</span></h2>
-                <p class="text-sm text-zinc-400 mt-1">Full Market Intelligence, Whale Spy & Real-Time Alerts — Powered by $COCOROSHIBA</p>
-              </div>
-            </div>
-            <button onclick="switchTab('dashboard')" class="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-700 text-xs hover:border-amber-400 transition self-start md:self-center">← Back to Dashboard</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-[#121215] border border-amber-500/40 rounded-2xl p-5 flex flex-col justify-between">
-            <div><div class="flex justify-between items-center mb-3"><span class="text-xs font-semibold text-amber-400">Monthly · $COCOROSHIBA</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">-33%</span></div><div class="text-3xl font-bold font-mono text-white">$9.28</div><p class="text-xs text-zinc-400 mt-1">for 1 month (Save $4.57/mo)</p></div>
-            <button onclick="openCheckout('Monthly · $COCOROSHIBA', '$9.28')" class="mt-6 w-full py-2.5 rounded-lg bg-zinc-900 border border-amber-500/50 text-amber-400 hover:bg-amber-500 hover:text-black font-bold text-sm transition">Get Access</button>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
-            <div><div class="flex justify-between items-center mb-3"><span class="text-xs font-semibold text-zinc-300">Monthly · USDT / BNB</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">STANDARD</span></div><div class="text-3xl font-bold font-mono text-white">$13.85</div><p class="text-xs text-zinc-400 mt-1">for 1 month standard rate</p></div>
-            <button onclick="openCheckout('Monthly · USDT / BNB', '$13.85')" class="mt-6 w-full py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-white text-white font-semibold text-sm transition">Get Access</button>
-          </div>
-          <div class="bg-[#121215] border-2 border-amber-400 rounded-2xl p-5 flex flex-col justify-between relative gold-glow">
-            <span class="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 text-black text-[10px] font-extrabold tracking-wide">BEST DEAL</span>
-            <div><div class="flex justify-between items-center mb-3"><span class="text-xs font-semibold text-amber-400">Yearly · $COCOROSHIBA</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">-58%</span></div><div class="text-3xl font-bold font-mono text-white">$69.99</div><p class="text-xs text-zinc-400 mt-1">$5.83/mo · Save $96.21/year</p></div>
-            <button onclick="openCheckout('Yearly · $COCOROSHIBA', '$69.99')" class="mt-6 w-full py-2.5 rounded-lg bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-black font-bold text-sm hover:brightness-110 transition">Get Access</button>
-          </div>
-          <div class="bg-[#121215] border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
-            <div><div class="flex justify-between items-center mb-3"><span class="text-xs font-semibold text-zinc-300">Yearly · USDT / BNB</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">-43%</span></div><div class="text-3xl font-bold font-mono text-white">$95.50</div><p class="text-xs text-zinc-400 mt-1">$7.96/mo · Save $70.70/year</p></div>
-            <button onclick="openCheckout('Yearly · USDT / BNB', '$95.50')" class="mt-6 w-full py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-white text-white font-semibold text-sm transition">Get Access</button>
-          </div>
-        </div>
-      </div>
-
-    </main>
-
-    <footer class="border-t border-zinc-800/80 px-4 lg:px-6 py-3 text-[11px] font-mono text-zinc-500 flex flex-wrap justify-between gap-2 bg-[#0f0f12]">
-      <span>SOURCES: COINGECKO · BINANCE · DEXSCREENER · BNB SMART CHAIN</span>
-      <span>© 2027 CocoroShiba.SunDex · Not financial advice</span>
-    </footer>
-  </div>
-
-  <!-- Checkout Modal -->
-  <div id="checkout-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-[#121215] border border-amber-500/40 rounded-2xl max-w-md w-full p-6 gold-glow">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-3">
-          <img src="logo.jpeg" alt="Logo" class="w-9 h-9 rounded-full object-cover border border-amber-400" onerror="this.style.display='none'" />
-          <div>
-            <h3 class="font-bold text-white text-base">CocoroShiba.SunDex PRO</h3>
-            <p id="modal-plan" class="text-xs text-amber-400 font-mono">Plan</p>
-          </div>
-        </div>
-        <button onclick="closeCheckout()" class="text-zinc-400 hover:text-white text-lg">✕</button>
-      </div>
-      <div class="bg-[#09090b] border border-zinc-800 rounded-xl p-4 space-y-3 text-xs">
-        <div class="flex justify-between font-mono">
-          <span class="text-zinc-400">Total Amount:</span>
-          <span id="modal-price" class="text-amber-400 font-bold text-sm">$0.00</span>
-        </div>
+    <section class="chart-box">
+      <div class="card-head">
         <div>
-          <span class="text-zinc-400 block mb-1">Send Payment (USDT / BNB / $COCOROSHIBA on BSC):</span>
-          <div class="flex items-center gap-2 bg-zinc-900 p-2 rounded border border-amber-500/40">
-            <span class="font-mono text-[10px] text-amber-300 truncate">0xca554902898811efec64b4dddd5e7628d483a14b</span>
-            <button onclick="copyPayWallet()" id="copy-pay-btn" class="px-2 py-1 rounded bg-amber-500 text-black font-bold text-[10px] shrink-0">Copy</button>
-          </div>
+          <strong>MARKET OVERVIEW CHART</strong>
+          <div style="font-size:12px; color:var(--muted);">$COCOROSHIBA / BNB · Simulated Preview</div>
         </div>
-        <div class="pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-400 leading-relaxed">
-          Network: <strong class="text-emerald-400">BNB Smart Chain (BEP20)</strong><br />
-          After sending, click below to send your <strong class="text-white">TxHash</strong> for PRO activation.
+        <div class="chart-actions">
+          <button class="btn-ghost" onclick="openFundsModal()">HL Whales</button>
+          <button class="btn-gold" onclick="openFundsModal()">Funds</button>
         </div>
       </div>
-      <a href="https://t.me/RealCocoroShiba" target="_blank" class="mt-4 block w-full py-2.5 text-center rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-sm hover:brightness-110 transition">
-        Send TxHash on Telegram ↗
-      </a>
-      <button onclick="closeCheckout()" class="mt-2 w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold transition">Close</button>
+      <p style="font-size:13px; color:var(--muted); margin-top:24px;">
+        Preview mode is active until post-graduation DEX liquidity feeds are indexed.
+      </p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="funds-modal" onclick="closeFundsModal(event)">
+    <div class="modal">
+      <div class="card-head">
+        <strong>Designated Funds Wallet</strong>
+        <button class="btn-ghost" onclick="closeFundsModal()">Close</button>
+      </div>
+      <p>Official project treasury / funds address for CocoroShiba.SunDex (BETA):</p>
+      <div class="wallet-code">0xca554902898811efec64b4dddd5e7628d483a14b</div>
+      <div style="margin-top:12px;">
+        <button class="btn-gold" onclick="copyText('0xca554902898811efec64b4dddd5e7628d483a14b')">Copy Wallet</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const COCORO_CA = "0xe13528fcccc3306d3accfef436236fe780ab4444";
-    const PAY_WALLET = "0xca554902898811efec64b4dddd5e7628d483a14b";
-    let screenerMode = "all", activeProCoin = "COCOROSHIBA", activeObCoin = "BTC", activeLiqCoin = "BTC";
-    let wsChainFilter = "ALL", wsFeedFilter = "ALL", hlFilter = "ALL", fundFilter = "ALL";
-    let favorites = JSON.parse(localStorage.getItem("sundex_favs") || '["COCOROSHIBA","BNB","BTC"]');
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toTimeString().slice(0, 8);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
 
-    const screenerCoins = [
-      { symbol: "COCOROSHIBA", name: "CocoroShiba", icon: "logo.jpeg", price: "$0.00000286", h1: 0.42, h4: 1.85, h24: 2.84, rsi: 58.2, vol: "$12.4K", funding: 0.0000, oi: "BSC", ls: 2.40, liqs: "$0", isSpot: true },
-      { symbol: "BTC", name: "Bitcoin", icon: "https://assets.coingecko.com/coins/images/1/small/bitcoin.png", price: "$49,496", h1: -0.01, h4: 0.33, h24: -2.93, rsi: 49.7, vol: "$930.2M", funding: -0.0010, oi: "$10.8B", ls: 1.94, liqs: "$95.8M" },
-      { symbol: "ETH", name: "Ethereum", icon: "https://assets.coingecko.com/coins/images/279/small/ethereum.png", price: "$1,615", h1: -0.04, h4: 1.07, h24: -1.47, rsi: 56.2, vol: "$357.9M", funding: -0.0006, oi: "$6.9B", ls: 1.54, liqs: "$34.4M" },
-      { symbol: "BNB", name: "BNB", icon: "https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png", price: "$463.60", h1: -0.13, h4: 0.26, h24: -2.17, rsi: 46.1, vol: "$45.2M", funding: 0.0008, oi: "$347.0M", ls: 2.55, liqs: "$398.4K" },
-      { symbol: "SOL", name: "Solana", icon: "https://assets.coingecko.com/coins/images/4128/small/solana.png", price: "$60.79", h1: -0.02, h4: 1.08, h24: -0.93, rsi: 56.0, vol: "$174.1M", funding: 0.0048, oi: "$1.1B", ls: 3.47, liqs: "$11.1M" }
-    ];
-
-    const sampleAsks = [
-      { price: "$61,512", size: "$1.7M", dist: "+24.4%", ex: "Coinbase Spot", age: "2h" },
-      { price: "$52,031", size: "$7.9M", dist: "+5.2%", ex: "Bitfinex · Coinbase", age: "2h" },
-      { price: "$50,720", size: "$4.2M", dist: "+2.6%", ex: "Kraken Spot", age: "1m" },
-      { price: "$50,171", size: "$8.9M", dist: "+1.4%", ex: "Binance · Kraken", age: "39m" }
-    ];
-    const sampleBids = [
-      { price: "$49,074", size: "$7.9M", dist: "-0.8%", ex: "Coinbase · Bitfinex", age: "14m" },
-      { price: "$48,781", size: "$5.5M", dist: "-1.4%", ex: "Coinbase Spot", age: "42m" },
-      { price: "$48,007", size: "$4.8M", dist: "-3.0%", ex: "Coinbase Spot", age: "3h" }
-    ];
-
-    let smartWallets = [
-      { addr: "0x7a2f...9f4c", full: "0x7a2f9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e9f4c", label: "BSC Whale", chain: "BSC", win: "82%", pnl: "+$148,200", pnlPos: true, bal: "$312K · $COCORO", last: "1m ago" },
-      { addr: "0x4b1c...882e", full: "0x4b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a882e", label: "Diamond Hand", chain: "BSC", win: "76%", pnl: "+$42,500", pnlPos: true, bal: "$89K · BNB", last: "3m ago" },
-      { addr: "0xd81a...44f1", full: "0xd81a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e44f1", label: "ETH Smart Money", chain: "ETH", win: "71%", pnl: "+$210,900", pnlPos: true, bal: "$1.2M · ETH", last: "9m ago" }
-    ];
-
-    const whaleFeed = [
-      { type: "BUY", addr: "0x4b1c...882e", chain: "BSC", amt: "$2,450", token: "$COCOROSHIBA", dex: "Four.meme", age: "1m ago" },
-      { type: "BUY", addr: "0x7a2f...9f4c", chain: "BSC", amt: "$8,900", token: "$COCOROSHIBA", dex: "Four.meme", age: "3m ago" },
-      { type: "SELL", addr: "0x9c3e...11a0", chain: "BSC", amt: "$18,200", token: "BNB", dex: "PancakeSwap", age: "4m ago" },
-      { type: "BUY", addr: "0xd81a...44f1", chain: "ETH", amt: "$64,000", token: "ETH", dex: "Uniswap V3", age: "7m ago" }
-    ];
-
-    const hlWhales = [
-      { wallet: "0x98a4...4f21", coin: "BTC", side: "LONG", lev: "20×", size: "$24,500,000", entry: "$47,120", mark: "$49,496", pnl: "+$1,235,400", pos: true, liq: "$44,810" },
-      { wallet: "0x3c19...8a10", coin: "ETH", side: "LONG", lev: "15×", size: "$14,200,000", entry: "$1,580", mark: "$1,615", pnl: "+$314,500", pos: true, liq: "$1,472" },
-      { wallet: "0x71e2...90bc", coin: "SOL", side: "SHORT", lev: "10×", size: "$8,900,000", entry: "$59.40", mark: "$60.79", pnl: "-$208,300", pos: false, liq: "$65.10" },
-      { wallet: "0x55d0...12ef", coin: "BTC", side: "SHORT", lev: "25×", size: "$18,400,000", entry: "$50,800", mark: "$49,496", pnl: "+$472,300", pos: true, liq: "$52,820" },
-      { wallet: "0xb42f...667a", coin: "BNB", side: "LONG", lev: "10×", size: "$4,600,000", entry: "$451.00", mark: "$463.60", pnl: "+$128,500", pos: true, liq: "$409.50" }
-    ];
-
-    const cryptoFunds = [
-      { name: "BlackRock IBIT", type: "ETF", aum: "$52.4B", f24: "+$295.4M", f24Pos: true, f7d: "+$1.42B", holdings: "BTC", sent: "Bullish" },
-      { name: "Fidelity FBTC", type: "ETF", aum: "$21.8B", f24: "+$118.6M", f24Pos: true, f7d: "+$612.0M", holdings: "BTC", sent: "Bullish" },
-      { name: "Grayscale GBTC", type: "ETF", aum: "$19.2B", f24: "-$42.8M", f24Pos: false, f7d: "-$198.5M", holdings: "BTC", sent: "Outflow" },
-      { name: "a16z Crypto", type: "VC", aum: "$7.6B", f24: "+$12.0M", f24Pos: true, f7d: "+$84.0M", holdings: "ETH, SOL, UNI", sent: "Accumulating" },
-      { name: "Paradigm", type: "VC", aum: "$8.9B", f24: "+$0.0M", f24Pos: true, f7d: "+$45.2M", holdings: "ETH, HYPE, OP", sent: "Holding" },
-      { name: "BNB Ecosystem Fund", type: "VC", aum: "$1.2B", f24: "+$18.4M", f24Pos: true, f7d: "+$62.1M", holdings: "BNB, CAKE, BSC", sent: "Bullish" }
-    ];
-
-    function pctHtml(val) { const cls = val > 0 ? "text-emerald-400" : val < 0 ? "text-rose-400" : "text-zinc-400"; return `<span class="${cls}">${val > 0 ? "+" : ""}${val.toFixed(2)}%</span>`; }
-
-    function setHlFilter(f) { hlFilter = f; ["ALL","LONG","SHORT"].forEach(x => document.getElementById("hlf-" + x)?.classList.remove("pill-active")); document.getElementById("hlf-" + f)?.classList.add("pill-active"); renderHlWhales(); }
-    function renderHlWhales() {
-      const tb = document.getElementById("hl-whales-body"); if (!tb) return;
-      tb.innerHTML = hlWhales.filter(w => hlFilter === "ALL" || w.side === hlFilter).map(w => `
-        <tr class="hover:bg-zinc-900/80 transition">
-          <td class="py-2.5 px-3 font-bold text-white">${w.wallet}</td>
-          <td class="py-2.5 px-3 font-bold text-amber-400">${w.coin}</td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${w.side === 'LONG' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${w.side} ${w.lev}</span></td>
-          <td class="py-2.5 px-3 text-right text-white font-semibold">${w.size}</td>
-          <td class="py-2.5 px-3 text-right text-zinc-300">${w.entry}</td>
-          <td class="py-2.5 px-3 text-right text-zinc-200">${w.mark}</td>
-          <td class="py-2.5 px-3 text-right font-bold ${w.pos ? 'text-emerald-400' : 'text-rose-400'}">${w.pnl}</td>
-          <td class="py-2.5 px-3 text-right text-amber-300">${w.liq}</td>
-        </tr>`).join("");
+    function copyText(val) {
+      navigator.clipboard?.writeText(val);
     }
 
-    function setFundFilter(f) { fundFilter = f; ["ALL","ETF","VC"].forEach(x => document.getElementById("ff-" + x)?.classList.remove("pill-active")); document.getElementById("ff-" + f)?.classList.add("pill-active"); renderFunds(); }
-    function renderFunds() {
-      const tb = document.getElementById("funds-table-body"); if (!tb) return;
-      tb.innerHTML = cryptoFunds.filter(f => fundFilter === "ALL" || f.type === fundFilter).map(f => `
-        <tr class="hover:bg-zinc-900/80 transition">
-          <td class="py-2.5 px-3 font-bold text-white">${f.name}</td>
-          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px]">${f.type}</span></td>
-          <td class="py-2.5 px-3 text-right text-white font-semibold">${f.aum}</td>
-          <td class="py-2.5 px-3 text-right font-bold ${f.f24Pos ? 'text-emerald-400' : 'text-rose-400'}">${f.f24}</td>
-          <td class="py-2.5 px-3 text-right text-zinc-300">${f.f7d}</td>
-          <td class="py-2.5 px-3 text-amber-400">${f.holdings}</td>
-          <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded text-[10px] ${f.f24Pos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${f.sent}</span></td>
-        </tr>`).join("");
+    function openFundsModal() {
+      document.getElementById('funds-modal').classList.add('open');
     }
 
-    function setWsChain(c) { wsChainFilter = c; ["ALL","BSC","ETH","SOL"].forEach(x => document.getElementById("wsc-" + x)?.classList.remove("pill-active")); document.getElementById("wsc-" + c)?.classList.add("pill-active"); renderWalletSpy(); }
-    function setWsFeedFilter(f) { wsFeedFilter = f; ["ALL","BUY","SELL"].forEach(x => document.getElementById("wsf-" + x)?.classList.remove("pill-active")); document.getElementById("wsf-" + f)?.classList.add("pill-active"); renderWalletSpy(); }
-    function trackNewWallet() { const inp = document.getElementById("ws-track-input"), v = (inp?.value || "").trim(); if (!v) return; smartWallets.unshift({ addr: v.length > 12 ? v.slice(0,6)+"..."+v.slice(-4) : v, full: v, label: "Tracked", chain: "BSC", win: "--%", pnl: "$0", pnlPos: true, bal: "Scanning...", last: "just now" }); inp.value = ""; renderWalletSpy(); }
-    function renderWalletSpy() {
-      const tb = document.getElementById("ws-leaderboard-body");
-      if (tb) tb.innerHTML = smartWallets.filter(w => wsChainFilter === "ALL" || w.chain === wsChainFilter).map(w => `<tr><td class="py-2.5 px-3 font-bold text-white">${w.addr} <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">${w.label}</span></td><td class="py-2.5 px-3 text-center">${w.chain}</td><td class="py-2.5 px-3 text-right text-emerald-400">${w.win}</td><td class="py-2.5 px-3 text-right font-bold ${w.pnlPos ? 'text-emerald-400' : 'text-rose-400'}">${w.pnl}</td><td class="py-2.5 px-3 text-right">${w.bal}</td><td class="py-2.5 px-3 text-right text-zinc-500">${w.last}</td></tr>`).join("");
-      const fl = document.getElementById("ws-feed-list");
-      if (fl) fl.innerHTML = whaleFeed.filter(f => (wsFeedFilter === "ALL" || f.type === wsFeedFilter) && (wsChainFilter === "ALL" || f.chain === wsChainFilter)).map(f => `<div class="bg-[#09090b] border border-zinc-800/80 rounded-lg p-2.5 flex justify-between gap-2"><div><span class="font-bold text-white">${f.addr}</span> <span class="${f.type === 'BUY' ? 'text-emerald-400' : 'text-rose-400'} font-bold">${f.type}</span> ${f.amt} <span class="text-amber-400">${f.token}</span></div><span class="text-[10px] text-zinc-500">${f.age}</span></div>`).join("");
-    }
-
-    function renderObTable() {
-      const tbody = document.getElementById("ob-walls-table"); if (!tbody) return;
-      const askRows = sampleAsks.map(a => `<tr><td class="py-1.5 text-zinc-200">${a.price}</td><td class="py-1.5 text-right text-amber-400 font-bold">${a.size}</td><td class="py-1.5 text-right text-emerald-400">${a.dist}</td><td class="py-1.5 pl-2 text-zinc-400">${a.ex}</td><td class="py-1.5 text-right text-zinc-500">${a.age}</td></tr>`).join("");
-      const bidRows = sampleBids.map(b => `<tr><td class="py-1.5 text-zinc-200">${b.price}</td><td class="py-1.5 text-right text-sky-400 font-bold">${b.size}</td><td class="py-1.5 text-right text-rose-400">${b.dist}</td><td class="py-1.5 pl-2 text-zinc-400">${b.ex}</td><td class="py-1.5 text-right text-zinc-500">${b.age}</td></tr>`).join("");
-      tbody.innerHTML = `<tr><td colspan="5" class="py-1 text-[9px] text-amber-400 uppercase bg-amber-500/5 px-1">Asks Above Price</td></tr>` + askRows + `<tr><td colspan="5" class="py-1 text-[9px] text-sky-400 uppercase bg-sky-500/5 px-1">Bids Below Price</td></tr>` + bidRows;
-    }
-
-    function toggleFav(sym) { if (favorites.includes(sym)) favorites = favorites.filter(s => s !== sym); else favorites.push(sym); localStorage.setItem("sundex_favs", JSON.stringify(favorites)); renderScreener(); }
-    function setMode(m) { screenerMode = m; ["all","fav","perps"].forEach(x => { const el = document.getElementById("mode-" + x); if (el) el.className = x === m ? "px-2.5 py-1 rounded bg-white text-black font-semibold" : "px-2.5 py-1 rounded text-zinc-400 hover:text-white"; }); renderScreener(); }
-    function renderScreener() {
-      const tb = document.getElementById("screener-body"); if (!tb) return;
-      const q = (document.getElementById("screener-search")?.value || "").toLowerCase();
-      tb.innerHTML = screenerCoins
-        .filter(c => (!q || c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) && (screenerMode !== "fav" || favorites.includes(c.symbol)) && (screenerMode !== "perps" || !c.isSpot))
-        .map(c => `
-          <tr class="hover:bg-zinc-900/80 transition">
-            <td class="py-2.5 px-3 font-bold ${c.symbol === 'COCOROSHIBA' ? 'text-amber-400' : 'text-white'}">
-              <div class="flex items-center gap-2">
-                <button onclick="toggleFav('${c.symbol}')" class="${favorites.includes(c.symbol) ? 'text-amber-400' : 'text-zinc-600'} hover:text-amber-300">★</button>
-                <img src="${c.icon}" alt="${c.symbol}" class="w-5 h-5 rounded-full object-cover bg-zinc-800 shrink-0" onerror="this.style.display='none'" />
-                <span>${c.symbol}</span>
-              </div>
-            </td>
-            <td class="py-2.5 px-3 text-right">${c.price}</td>
-            <td class="py-2.5 px-3 text-right">${pctHtml(c.h1)}</td>
-            <td class="py-2.5 px-3 text-right">${pctHtml(c.h4)}</td>
-            <td class="py-2.5 px-3 text-right">${pctHtml(c.h24)}</td>
-            <td class="py-2.5 px-3 text-right">${c.rsi.toFixed(1)}</td>
-            <td class="py-2.5 px-3 text-right">${c.vol}</td>
-            <td class="py-2.5 px-3 text-right text-amber-300">${c.funding.toFixed(4)}%</td>
-            <td class="py-2.5 px-3 text-right">${c.oi}</td>
-            <td class="py-2.5 px-3 text-right">${c.ls.toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right">${c.liqs}</td>
-          </tr>
-        `).join("");
-    }
-    function exportCSV() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["SYMBOL,PRICE\n" + screenerCoins.map(c => `${c.symbol},${c.price}`).join("\n")], { type: "text/csv" })); a.download = "cocoroshiba_sundex_screener.csv"; a.click(); }
-
-    function drawCandles(canvasId, hFallback = 280) {
-      const canvas = document.getElementById(canvasId); if (!canvas) return;
-      const ctx = canvas.getContext("2d"), rect = canvas.parentElement.getBoundingClientRect(); if (rect.width === 0) return;
-      canvas.width = rect.width; canvas.height = rect.height || hFallback; ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const count = Math.max(36, Math.floor(canvas.width / 11)), step = (canvas.width - 40) / count; let lastY = canvas.height * 0.58;
-      for (let i = 0; i < count; i++) {
-        const x = i * step + step * 0.5, delta = (Math.random() - 0.47) * 26, open = lastY, close = Math.max(20, Math.min(canvas.height - 20, open - delta));
-        ctx.strokeStyle = close < open ? "#10b981" : "#f43f5e"; ctx.fillStyle = close < open ? "#10b981" : "#f43f5e";
-        ctx.beginPath(); ctx.moveTo(x, Math.min(open, close) - Math.random() * 14); ctx.lineTo(x, Math.max(open, close) + Math.random() * 14); ctx.stroke();
-        ctx.fillRect(x - step * 0.28, Math.min(open, close), Math.max(2, step * 0.56), Math.max(2, Math.abs(close - open))); lastY = close;
+    function closeFundsModal(e) {
+      if (!e || e.target.id === 'funds-modal' || e.target.textContent === 'Close') {
+        document.getElementById('funds-modal').classList.remove('open');
       }
     }
-    function renderWatchlist(elId, activeSym, fnName) {
-      const el = document.getElementById(elId); if (!el) return;
-      el.innerHTML = screenerCoins.map(c => `<button onclick="${fnName}('${c.symbol}')" class="w-full px-3 py-2 flex items-center justify-between hover:bg-zinc-900/90 transition text-left ${c.symbol === activeSym ? 'coin-row-active' : ''}"><span class="font-bold ${c.symbol === 'COCOROSHIBA' ? 'text-amber-400' : 'text-white'}">${c.symbol === 'COCOROSHIBA' ? '$COCORO' : c.symbol}</span><span class="text-right"><div class="text-zinc-200 text-[11px]">${c.price}</div></span></button>`).join("");
-    }
-    function selectProCoin(s) { activeProCoin = s; document.getElementById("pc-pair").textContent = `${s} / USDT`; renderWatchlist("pro-watchlist", activeProCoin, "selectProCoin"); drawCandles("proMainCanvas", 460); }
-    function setProTF(tf) { document.getElementById("pc-tf").textContent = tf; ["15m","1h","4h","1d"].forEach(t => document.getElementById("tf-" + t)?.classList.remove("tf-active")); document.getElementById("tf-" + tf)?.classList.add("tf-active"); drawCandles("proMainCanvas", 460); }
-    function selectObCoin(s) { activeObCoin = s; document.getElementById("ob-pair").textContent = `${s} / USDT`; renderWatchlist("ob-watchlist", activeObCoin, "selectObCoin"); drawCandles("obWallsCanvas", 500); }
-    function selectLiqCoin(s) { activeLiqCoin = s; document.getElementById("liq-pair").textContent = `${s} / USDT`; renderWatchlist("liq-watchlist", activeLiqCoin, "selectLiqCoin"); drawLiqMapChart(); }
-    function setLiqRange(r) { document.getElementById("liq-range-label").textContent = r; ["3D","7D","30D"].forEach(x => document.getElementById("lr-" + x)?.classList.remove("pill-active")); document.getElementById("lr-" + r)?.classList.add("pill-active"); drawLiqMapChart(); }
-    function drawLiqMapChart() { drawCandles("liqMapCanvas", 500); }
 
-    setInterval(() => { document.getElementById("live-clock").textContent = new Date().toTimeString().split(" ")[0]; }, 1000);
-    function toggleSidebar() { document.getElementById("sidebar").classList.toggle("-translate-x-full"); document.getElementById("sidebar-overlay").classList.toggle("hidden"); }
-    function copyCA() { navigator.clipboard.writeText(COCORO_CA).then(() => { const b = document.getElementById("copy-badge"); if (b) { b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy", 2000); } }); }
-    function copyPayWallet() { navigator.clipboard.writeText(PAY_WALLET).then(() => { const b = document.getElementById("copy-pay-btn"); if (b) { b.textContent = "Copied!"; setTimeout(() => b.textContent = "Copy", 2000); } }); }
-    function openCheckout(p, pr) { document.getElementById("modal-plan").textContent = p; document.getElementById("modal-price").textContent = pr; const m = document.getElementById("checkout-modal"); m.classList.remove("hidden"); m.classList.add("flex"); }
-    function closeCheckout() { const m = document.getElementById("checkout-modal"); m.classList.add("hidden"); m.classList.remove("flex"); }
-
-    function switchTab(tab) {
-      ["view-dashboard","view-screener","view-prochart","view-orderbook","view-liquidations","view-walletspy","view-hlwhales","view-funds","view-pro"].forEach(id => document.getElementById(id)?.classList.add("hidden"));
-      ["nav-dashboard","nav-screener","nav-prochart","nav-orderbook","nav-liquidations","nav-walletspy","nav-hlwhales","nav-funds"].forEach(id => document.getElementById(id)?.classList.remove("nav-active"));
-      const t = document.getElementById("page-title");
-      if (tab === "pro") { document.getElementById("view-pro").classList.remove("hidden"); t.textContent = "COCOROSHIBA.SUNDEX PRO PLANS"; }
-      else if (tab === "screener") { document.getElementById("view-screener").classList.remove("hidden"); document.getElementById("nav-screener").classList.add("nav-active"); t.textContent = "DERIVATIVES SCREENER"; renderScreener(); }
-      else if (tab === "prochart") { document.getElementById("view-prochart").classList.remove("hidden"); document.getElementById("nav-prochart").classList.add("nav-active"); t.textContent = "PRO CHART"; renderWatchlist("pro-watchlist", activeProCoin, "selectProCoin"); setTimeout(() => drawCandles("proMainCanvas", 460), 50); }
-      else if (tab === "orderbook") { document.getElementById("view-orderbook").classList.remove("hidden"); document.getElementById("nav-orderbook").classList.add("nav-active"); t.textContent = "ORDERBOOK WALLS"; renderWatchlist("ob-watchlist", activeObCoin, "selectObCoin"); renderObTable(); setTimeout(() => drawCandles("obWallsCanvas", 500), 50); }
-      else if (tab === "liquidations") { document.getElementById("view-liquidations").classList.remove("hidden"); document.getElementById("nav-liquidations").classList.add("nav-active"); t.textContent = "LIQUIDATIONS"; renderWatchlist("liq-watchlist", activeLiqCoin, "selectLiqCoin"); setTimeout(() => drawLiqMapChart(), 50); }
-      else if (tab === "walletspy") { document.getElementById("view-walletspy").classList.remove("hidden"); document.getElementById("nav-walletspy").classList.add("nav-active"); t.textContent = "WALLET SPY"; renderWalletSpy(); }
-      else if (tab === "hlwhales") { document.getElementById("view-hlwhales").classList.remove("hidden"); document.getElementById("nav-hlwhales").classList.add("nav-active"); t.textContent = "HL WHALES"; renderHlWhales(); }
-      else if (tab === "funds") { document.getElementById("view-funds").classList.remove("hidden"); document.getElementById("nav-funds").classList.add("nav-active"); t.textContent = "FUNDS & ETF FLOWS"; renderFunds(); }
-      else { document.getElementById("view-dashboard").classList.remove("hidden"); document.getElementById("nav-dashboard").classList.add("nav-active"); t.textContent = "DASHBOARD"; setTimeout(() => drawCandles("dashChart", 280), 50); }
-      if (window.innerWidth < 1024) { document.getElementById("sidebar").classList.add("-translate-x-full"); document.getElementById("sidebar-overlay").classList.add("hidden"); }
-    }
-
-    async function fetchLive() {
+    async function fetchBnbPrice() {
+      const priceEl = document.getElementById('bnb-price');
+      const sourceEl = document.getElementById('bnb-source');
+      const statusEl = document.getElementById('bnb-status');
       try {
-        const r1 = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd&include_24hr_change=true");
-        const d1 = await r1.json();
-        if (d1.binancecoin?.usd) {
-          document.getElementById("live-bnb-price").textContent = `$${parseFloat(d1.binancecoin.usd).toFixed(2)}`;
-          const ch = parseFloat(d1.binancecoin.usd_24h_change || 0);
-          const el = document.getElementById("live-bnb-change"); el.textContent = `${ch >= 0 ? "+" : ""}${ch.toFixed(2)}%`; el.style.color = ch >= 0 ? "#10b981" : "#f43f5e";
+        const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=binancecoin&vs_currencies=usd');
+        if (!res.ok) throw new Error('CoinGecko failed');
+        const data = await res.json();
+        const usd = data?.binancecoin?.usd;
+        if (!usd) throw new Error('No USD value');
+        priceEl.textContent = `$${Number(usd).toFixed(2)}`;
+        sourceEl.textContent = 'CoinGecko';
+        statusEl.textContent = 'Online';
+        statusEl.className = 'green';
+      } catch (_) {
+        try {
+          const res2 = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT');
+          const data2 = await res2.json();
+          priceEl.textContent = `$${Number(data2.price).toFixed(2)}`;
+          sourceEl.textContent = 'Binance Backup';
+          statusEl.textContent = 'Online';
+          statusEl.className = 'green';
+        } catch (__) {
+          statusEl.textContent = 'Offline';
+          statusEl.className = 'red';
         }
-      } catch (e) {}
-      try {
-        const r2 = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${COCORO_CA}`);
-        const d2 = await r2.json();
-        if (d2.pairs?.length) {
-          const p = d2.pairs[0];
-          document.getElementById("live-cocoro-price").textContent = `$${parseFloat(p.priceUsd).toFixed(8)}`;
-          document.getElementById("live-cocoro-mcap").textContent = `$${Number(p.marketCap || p.fdv || 0).toLocaleString()}`;
-          const ch = parseFloat(p.priceChange?.h24 ?? 0);
-          const el = document.getElementById("live-cocoro-change"); el.textContent = `${ch >= 0 ? "+" : ""}${ch}%`; el.style.color = ch >= 0 ? "#10b981" : "#f43f5e";
-        }
-      } catch (e) {}
+      }
     }
-
-    window.addEventListener("load", () => { drawCandles("dashChart", 280); renderScreener(); renderObTable(); renderWalletSpy(); renderHlWhales(); renderFunds(); fetchLive(); setInterval(fetchLive, 15000); });
+    fetchBnbPrice();
+    setInterval(fetchBnbPrice, 60000);
   </script>
 </body>
 </html>
